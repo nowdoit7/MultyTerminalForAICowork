@@ -56,6 +56,7 @@ export default function App(): React.JSX.Element {
   const [terminalFontSize, setTerminalFontSize] = useState(defaultTerminalFontSize);
   const [selectedPresetProfile, setSelectedPresetProfile] = useState<TerminalProfileId>('shell');
   const [workspacePath, setWorkspacePath] = useState('');
+  const [configPath, setConfigPath] = useState('');
   const [terminalPanes, setTerminalPanes] = useState<TerminalPane[]>(() =>
     appSettings.terminals.defaultPanes.map(createTerminalPane),
   );
@@ -117,6 +118,7 @@ export default function App(): React.JSX.Element {
       setAppZoomFactor(settings.zoom.appZoomFactor);
       setTerminalFontSize(settings.terminal.fontSize);
     });
+    window.settingsApi.getPath().then(({ path }) => setConfigPath(path));
     window.workspaceApi.getCurrent().then(({ path }) => setWorkspacePath(path));
 
     const unsubscribeZoom = window.appControls.onAppZoomChanged((zoomFactor) => {
@@ -205,6 +207,14 @@ export default function App(): React.JSX.Element {
     });
   }, []);
 
+  const openConfigFile = useCallback(() => {
+    window.settingsApi.openFile().then(({ path }) => setConfigPath(path));
+  }, []);
+
+  const openConfigFolder = useCallback(() => {
+    window.settingsApi.openFolder().then(({ path }) => setConfigPath(path));
+  }, []);
+
   const canCloseTerminal = terminalPanes.length > 1;
   const isSplitLayout = terminalPanes.length === 2;
 
@@ -232,6 +242,20 @@ export default function App(): React.JSX.Element {
             <button type="button" className="control-button workspace-open-button" onClick={selectWorkspace}>
               OPEN
             </button>
+          </div>
+          <div className="workspace-panel config-panel">
+            <span className="workspace-label">USER CONFIG</span>
+            <span className="workspace-path" title={configPath}>
+              {configPath || 'Loading...'}
+            </span>
+            <div className="config-actions">
+              <button type="button" className="control-button workspace-open-button" onClick={openConfigFile}>
+                FILE
+              </button>
+              <button type="button" className="control-button workspace-open-button" onClick={openConfigFolder}>
+                FOLDER
+              </button>
+            </div>
           </div>
         </header>
         <nav className="file-tree" aria-label="Workspace files">

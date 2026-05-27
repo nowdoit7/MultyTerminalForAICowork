@@ -22,6 +22,9 @@ declare global {
     settingsApi: {
       get: () => Promise<AppSettings>;
       update: (patch: AppSettingsPatch) => Promise<AppSettings>;
+      getPath: () => Promise<{ path: string }>;
+      openFile: () => Promise<{ path: string; error?: string }>;
+      openFolder: () => Promise<{ path: string; error?: string }>;
     };
   }
 }

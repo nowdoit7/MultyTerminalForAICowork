@@ -165,6 +165,10 @@ button {
   background: var(--app-bg);
 }
 
+.config-panel {
+  margin-top: 10px;
+}
+
 .workspace-label {
   color: var(--accent);
   font-size: max(10px, calc(var(--terminal-font-size) - 2px));
@@ -192,6 +196,12 @@ button {
 .workspace-open-button {
   width: fit-content;
   min-height: calc(var(--terminal-font-size) + 13px);
+}
+
+.config-actions {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
 }
 
 .sidebar-header h1,

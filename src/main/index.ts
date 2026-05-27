@@ -1,8 +1,8 @@
-import { app, BrowserWindow, Menu, dialog, ipcMain, type OpenDialogOptions } from 'electron';
+import { app, BrowserWindow, Menu, dialog, ipcMain, shell, type OpenDialogOptions } from 'electron';
 import { existsSync, statSync } from 'node:fs';
-import { isAbsolute, resolve, join } from 'node:path';
+import { dirname, isAbsolute, resolve, join } from 'node:path';
 import { createTerminalSession, disposeAllTerminalSessions, getTerminalSession } from './ptyManager';
-import { getSettings, loadSettings, updateSettings } from './settingsStore';
+import { getSettings, getUserSettingsFilePath, loadSettings, updateSettings } from './settingsStore';
 import type { AppSettingsPatch } from '../shared/settings';
 
 const isDev = Boolean(process.env.VITE_DEV_SERVER_URL);
@@ -173,6 +173,22 @@ ipcMain.handle('workspace:get-current', () => ({ path: currentWorkspace }));
 ipcMain.handle('settings:get', () => getSettings());
 
 ipcMain.handle('settings:update', (_event, patch: AppSettingsPatch) => updateSettings(patch));
+
+ipcMain.handle('settings:get-path', () => ({ path: getUserSettingsFilePath() }));
+
+ipcMain.handle('settings:open-file', async () => {
+  updateSettings({});
+  const path = getUserSettingsFilePath();
+  const error = await shell.openPath(path);
+  return { path, error: error || undefined };
+});
+
+ipcMain.handle('settings:open-folder', async () => {
+  updateSettings({});
+  const path = dirname(getUserSettingsFilePath());
+  const error = await shell.openPath(path);
+  return { path, error: error || undefined };
+});
 
 ipcMain.handle('workspace:select', async () => {
   const focusedWindow = BrowserWindow.getFocusedWindow();

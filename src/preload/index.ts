@@ -44,6 +44,9 @@ const workspaceApi = {
 const settingsApi = {
   get: () => ipcRenderer.invoke('settings:get') as Promise<AppSettings>,
   update: (patch: AppSettingsPatch) => ipcRenderer.invoke('settings:update', patch) as Promise<AppSettings>,
+  getPath: () => ipcRenderer.invoke('settings:get-path') as Promise<{ path: string }>,
+  openFile: () => ipcRenderer.invoke('settings:open-file') as Promise<{ path: string; error?: string }>,
+  openFolder: () => ipcRenderer.invoke('settings:open-folder') as Promise<{ path: string; error?: string }>,
 };
 
 contextBridge.exposeInMainWorld('terminalApi', terminalApi);
