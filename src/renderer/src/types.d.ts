@@ -1,0 +1,13 @@
+export {};
+
+declare global {
+  interface Window {
+    terminalApi: {
+      create: () => Promise<{ id: string }>;
+      write: (id: string, data: string) => void;
+      resize: (id: string, cols: number, rows: number) => void;
+      dispose: (id: string) => void;
+      onData: (callback: (payload: { id: string; data: string }) => void) => () => void;
+    };
+  }
+}
