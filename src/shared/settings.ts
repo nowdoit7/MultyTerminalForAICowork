@@ -1,6 +1,13 @@
 import rawSettings from '../../settings.json';
 
 export type AppThemeId = 'dark' | 'hercules' | 'vga';
+export type TerminalProfileId = 'shell' | 'manager' | 'claude' | 'codex' | 'gemini';
+
+export type TerminalPaneSetting = {
+  title: string;
+  profile: TerminalProfileId;
+  command?: string;
+};
 
 type RawSettings = {
   appearance?: {
@@ -16,10 +23,22 @@ type RawSettings = {
     minFontSize?: number;
     maxFontSize?: number;
   };
+  terminals?: {
+    defaultPanes?: Array<{
+      title?: string;
+      profile?: string;
+      command?: string;
+    }>;
+  };
 };
 
 const settings = rawSettings as RawSettings;
 const supportedThemes = new Set<AppThemeId>(['dark', 'hercules', 'vga']);
+const supportedProfiles = new Set<TerminalProfileId>(['shell', 'manager', 'claude', 'codex', 'gemini']);
+const fallbackTerminalPanes: TerminalPaneSetting[] = [
+  { title: 'MANAGER', profile: 'manager' },
+  { title: 'SHELL', profile: 'shell' },
+];
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
@@ -31,6 +50,35 @@ function numberOrDefault(value: unknown, fallback: number): number {
 
 function themeOrDefault(value: unknown): AppThemeId {
   return typeof value === 'string' && supportedThemes.has(value as AppThemeId) ? (value as AppThemeId) : 'dark';
+}
+
+function profileOrDefault(value: unknown): TerminalProfileId {
+  return typeof value === 'string' && supportedProfiles.has(value as TerminalProfileId)
+    ? (value as TerminalProfileId)
+    : 'shell';
+}
+
+function normalizeTerminalPanes(value: RawSettings['terminals']): TerminalPaneSetting[] {
+  const panes = value?.defaultPanes;
+  if (!Array.isArray(panes) || panes.length === 0) {
+    return fallbackTerminalPanes;
+  }
+
+  const normalizedPanes = panes
+    .map((pane): TerminalPaneSetting => {
+      const profile = profileOrDefault(pane.profile);
+      const title = pane.title?.trim() || profile.toUpperCase();
+      const command = pane.command?.trim();
+
+      return {
+        title,
+        profile,
+        ...(command ? { command } : {}),
+      };
+    })
+    .slice(0, 8);
+
+  return normalizedPanes.length > 0 ? normalizedPanes : fallbackTerminalPanes;
 }
 
 const minFontSize = clamp(numberOrDefault(settings.terminal?.minFontSize, 10), 8, 32);
@@ -49,5 +97,8 @@ export const appSettings = {
     fontSize: clamp(numberOrDefault(settings.terminal?.fontSize, 13), minFontSize, maxFontSize),
     minFontSize,
     maxFontSize,
+  },
+  terminals: {
+    defaultPanes: normalizeTerminalPanes(settings.terminals),
   },
 } as const;

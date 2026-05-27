@@ -1,6 +1,6 @@
 {
   "current_mode": "[구현 모드]",
-  "current_task": "Phase 1: Electron + React 앱 골격 및 PTY 터미널 UI 구현",
+  "current_task": "Phase 2: 동적 터미널 관리 및 AI CLI 프리셋 구현",
   "last_updated": "2026-05-27",
-  "notes": "터미널 분할 크기 조절, 커스텀 스크롤바, React dev 중복 세션 방지, Claude Code fullscreen renderer 환경변수 적용까지 완료했습니다. npm run build 검증 통과."
+  "notes": "settings.json 기반 기본 터미널 구성을 추가했고, Shell/Manager/Claude/Codex/Gemini 프리셋 추가, 터미널 닫기, CLI 자동 실행, 1/2/3개 이상 레이아웃 정책을 구현했습니다. npm run build 검증 통과."
 }

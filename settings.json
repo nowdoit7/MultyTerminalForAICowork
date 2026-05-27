@@ -11,5 +11,18 @@
     "fontSize": 13,
     "minFontSize": 10,
     "maxFontSize": 24
+  },
+  "terminals": {
+    "defaultPanes": [
+      {
+        "title": "MANAGER",
+        "profile": "manager"
+      },
+      {
+        "title": "CLAUDE",
+        "profile": "claude",
+        "command": "claude"
+      }
+    ]
   }
 }

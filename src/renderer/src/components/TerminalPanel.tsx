@@ -3,12 +3,16 @@ import { Terminal } from '@xterm/xterm';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import '@xterm/xterm/css/xterm.css';
 import { terminalThemes, type DisplayThemeId } from '../theme';
-import { appSettings } from '../../../shared/settings';
+import { appSettings, type TerminalProfileId } from '../../../shared/settings';
 
 type TerminalPanelProps = {
   title: string;
+  profile: TerminalProfileId;
+  autoCommand?: string;
+  canClose: boolean;
   displayTheme: DisplayThemeId;
   fontSize: number;
+  onClose: () => void;
 };
 
 type ScrollbarMetrics = {
@@ -19,7 +23,15 @@ type ScrollbarMetrics = {
 
 const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max);
 
-export default function TerminalPanel({ title, displayTheme, fontSize }: TerminalPanelProps): React.JSX.Element {
+export default function TerminalPanel({
+  title,
+  profile,
+  autoCommand,
+  canClose,
+  displayTheme,
+  fontSize,
+  onClose,
+}: TerminalPanelProps): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const scrollbarTrackRef = useRef<HTMLDivElement | null>(null);
   const terminalRef = useRef<Terminal | null>(null);
@@ -115,6 +127,7 @@ export default function TerminalPanel({ title, displayTheme, fontSize }: Termina
     }
 
     let isDisposed = false;
+    let autoCommandSent = false;
     const terminal = new Terminal({
       cursorBlink: true,
       fontFamily: appSettings.terminal.fontFamily,
@@ -174,6 +187,11 @@ export default function TerminalPanel({ title, displayTheme, fontSize }: Termina
       updateScrollbar(terminal);
       window.terminalApi.resize(id, terminal.cols, terminal.rows);
       terminal.focus();
+
+      if (autoCommand && !autoCommandSent) {
+        autoCommandSent = true;
+        window.terminalApi.write(id, `${autoCommand}\r`);
+      }
     });
 
     resizeObserver.observe(containerRef.current);
@@ -195,12 +213,21 @@ export default function TerminalPanel({ title, displayTheme, fontSize }: Termina
       terminal.dispose();
       terminalRef.current = null;
     };
-  }, [updateScrollbar]);
+  }, [autoCommand, updateScrollbar]);
 
   return (
-    <article className="terminal-panel">
+    <article className={`terminal-panel terminal-profile-${profile}`}>
       <header className="terminal-titlebar">
-        <span>{title}</span>
+        <span className="terminal-title-label">[ {title} ]</span>
+        <button
+          type="button"
+          className="terminal-close-button"
+          aria-label={`Close ${title}`}
+          disabled={!canClose}
+          onClick={onClose}
+        >
+          X
+        </button>
       </header>
       <div className="terminal-body">
         <div ref={containerRef} className="terminal-host" />

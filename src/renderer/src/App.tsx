@@ -1,13 +1,48 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import TerminalPanel from './components/TerminalPanel';
 import { displayThemes, type DisplayThemeId } from './theme';
-import { appSettings } from '../../shared/settings';
+import { appSettings, type TerminalPaneSetting, type TerminalProfileId } from '../../shared/settings';
 
 const workspaceItems = ['DOC', 'GEMINI.md', 'project_state.json', 'package.json'];
-const terminalSlots = ['MANAGER', 'WORKER A'];
 const defaultTerminalFontSize = appSettings.terminal.fontSize;
 
 const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max);
+const terminalPresets: TerminalPaneSetting[] = [
+  { title: 'SHELL', profile: 'shell' },
+  { title: 'MANAGER', profile: 'manager' },
+  { title: 'CLAUDE', profile: 'claude', command: 'claude' },
+  { title: 'CODEX', profile: 'codex', command: 'codex' },
+  { title: 'GEMINI', profile: 'gemini', command: 'gemini' },
+];
+
+type TerminalPane = TerminalPaneSetting & {
+  id: string;
+};
+
+function createPaneId(): string {
+  return crypto.randomUUID ? crypto.randomUUID() : `term-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function createTerminalPane(setting: TerminalPaneSetting): TerminalPane {
+  return {
+    id: createPaneId(),
+    title: setting.title,
+    profile: setting.profile,
+    ...(setting.command ? { command: setting.command } : {}),
+  };
+}
+
+function getTerminalGridClass(paneCount: number): string {
+  if (paneCount === 1) {
+    return 'terminal-grid terminal-grid-single';
+  }
+
+  if (paneCount === 2) {
+    return 'terminal-grid terminal-grid-split';
+  }
+
+  return 'terminal-grid terminal-grid-auto';
+}
 
 export default function App(): React.JSX.Element {
   const shellRef = useRef<HTMLElement | null>(null);
@@ -18,6 +53,10 @@ export default function App(): React.JSX.Element {
   const [crtEnabled, setCrtEnabled] = useState(appSettings.appearance.crtEnabled);
   const [appZoomFactor, setAppZoomFactor] = useState(appSettings.zoom.appZoomFactor);
   const [terminalFontSize, setTerminalFontSize] = useState(defaultTerminalFontSize);
+  const [selectedPresetProfile, setSelectedPresetProfile] = useState<TerminalProfileId>('shell');
+  const [terminalPanes, setTerminalPanes] = useState<TerminalPane[]>(() =>
+    appSettings.terminals.defaultPanes.map(createTerminalPane),
+  );
 
   const beginSidebarResize = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -116,6 +155,24 @@ export default function App(): React.JSX.Element {
     };
   }, []);
 
+  const addTerminalPane = useCallback(() => {
+    const preset = terminalPresets.find((item) => item.profile === selectedPresetProfile) ?? terminalPresets[0];
+    setTerminalPanes((panes) => [...panes, createTerminalPane(preset)]);
+  }, [selectedPresetProfile]);
+
+  const closeTerminalPane = useCallback((id: string) => {
+    setTerminalPanes((panes) => {
+      if (panes.length <= 1) {
+        return panes;
+      }
+
+      return panes.filter((pane) => pane.id !== id);
+    });
+  }, []);
+
+  const canCloseTerminal = terminalPanes.length > 1;
+  const isSplitLayout = terminalPanes.length === 2;
+
   return (
     <main
       ref={shellRef}
@@ -177,6 +234,21 @@ export default function App(): React.JSX.Element {
             >
               CRT
             </button>
+            <select
+              className="preset-select"
+              aria-label="Terminal preset"
+              value={selectedPresetProfile}
+              onChange={(event) => setSelectedPresetProfile(event.target.value as TerminalProfileId)}
+            >
+              {terminalPresets.map((preset) => (
+                <option key={preset.profile} value={preset.profile}>
+                  {preset.title}
+                </option>
+              ))}
+            </select>
+            <button type="button" className="control-button" onClick={addTerminalPane}>
+              + TERM
+            </button>
             <span className="status-pill">UI: {Math.round(appZoomFactor * 100)}%</span>
             <span className="status-pill">FONT: {terminalFontSize}px</span>
             <span className="status-pill">PTY: ONLINE</span>
@@ -184,19 +256,33 @@ export default function App(): React.JSX.Element {
         </header>
 
         <div
-          className="terminal-grid"
-          style={{ gridTemplateColumns: `${terminalSplit}fr 6px ${100 - terminalSplit}fr` }}
+          className={getTerminalGridClass(terminalPanes.length)}
+          style={isSplitLayout ? { gridTemplateColumns: `${terminalSplit}fr 6px ${100 - terminalSplit}fr` } : undefined}
         >
-          <TerminalPanel title={terminalSlots[0]} displayTheme={displayTheme} fontSize={terminalFontSize} />
-          <div
-            className="resize-handle resize-handle-terminal"
-            role="separator"
-            aria-label="Resize terminals"
-            aria-orientation="vertical"
-            tabIndex={0}
-            onPointerDown={beginTerminalResize}
-          />
-          <TerminalPanel title={terminalSlots[1]} displayTheme={displayTheme} fontSize={terminalFontSize} />
+          {terminalPanes.map((pane, index) => (
+            <Fragment key={pane.id}>
+              {isSplitLayout && index === 1 ? (
+                <div
+                  key="terminal-splitter"
+                  className="resize-handle resize-handle-terminal"
+                  role="separator"
+                  aria-label="Resize terminals"
+                  aria-orientation="vertical"
+                  tabIndex={0}
+                  onPointerDown={beginTerminalResize}
+                />
+              ) : null}
+              <TerminalPanel
+                title={pane.title}
+                profile={pane.profile}
+                autoCommand={pane.command}
+                canClose={canCloseTerminal}
+                displayTheme={displayTheme}
+                fontSize={terminalFontSize}
+                onClose={() => closeTerminalPane(pane.id)}
+              />
+            </Fragment>
+          ))}
         </div>
       </section>
     </main>
