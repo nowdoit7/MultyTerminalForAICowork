@@ -28,6 +28,7 @@ export function createTerminalSession(onData: (data: string) => void): TerminalS
     cwd: process.cwd(),
     env: {
       ...process.env,
+      CLAUDE_CODE_NO_FLICKER: process.env.CLAUDE_CODE_NO_FLICKER ?? '1',
       TERM_PROGRAM: 'MultyTerminalForAICowork',
     },
   });

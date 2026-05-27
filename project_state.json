@@ -2,5 +2,5 @@
   "current_mode": "[구현 모드]",
   "current_task": "Phase 1: Electron + React 앱 골격 및 PTY 터미널 UI 구현",
   "last_updated": "2026-05-27",
-  "notes": "electron-vite 기반 구조를 수동 스캐폴딩했고, React UI와 xterm 기반 터미널 2개를 node-pty 세션에 연결했습니다. npm run build 검증 통과."
+  "notes": "터미널 분할 크기 조절, 커스텀 스크롤바, React dev 중복 세션 방지, Claude Code fullscreen renderer 환경변수 적용까지 완료했습니다. npm run build 검증 통과."
 }
