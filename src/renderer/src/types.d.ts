@@ -1,5 +1,7 @@
 export {};
 
+import type { AppSettings, AppSettingsPatch } from '../../shared/settings';
+
 declare global {
   interface Window {
     terminalApi: {
@@ -16,6 +18,10 @@ declare global {
     workspaceApi: {
       getCurrent: () => Promise<{ path: string }>;
       select: () => Promise<{ path: string } | null>;
+    };
+    settingsApi: {
+      get: () => Promise<AppSettings>;
+      update: (patch: AppSettingsPatch) => Promise<AppSettings>;
     };
   }
 }

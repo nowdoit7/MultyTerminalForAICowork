@@ -1,6 +1,6 @@
 {
   "current_mode": "[구현 모드]",
-  "current_task": "Phase 3: Workspace 선택 및 터미널 cwd 관리 구현",
-  "last_updated": "2026-05-27",
-  "notes": "Workspace 기본 경로 설정, 폴더 선택 IPC, sidebar Workspace 표시, 새 터미널 cwd 적용을 구현했습니다. 기존 터미널 cwd는 변경하지 않고 새 터미널부터 적용합니다. npm run build 검증 통과."
+  "current_task": "Phase 4: userData 기반 사용자 설정 저장 구현",
+  "last_updated": "2026-05-28",
+  "notes": "루트 settings.json은 기본값으로 유지하고, 사용자 변경값은 Electron userData/settings.json에 저장하도록 settingsStore와 settingsApi를 추가했습니다. 테마, CRT, 앱 줌, 터미널 폰트 크기, Workspace defaultPath 저장을 구현했습니다. npm run build 검증 통과."
 }

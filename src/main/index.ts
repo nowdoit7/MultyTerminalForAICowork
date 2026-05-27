@@ -2,13 +2,14 @@ import { app, BrowserWindow, Menu, dialog, ipcMain, type OpenDialogOptions } fro
 import { existsSync, statSync } from 'node:fs';
 import { isAbsolute, resolve, join } from 'node:path';
 import { createTerminalSession, disposeAllTerminalSessions, getTerminalSession } from './ptyManager';
-import { appSettings } from '../shared/settings';
+import { getSettings, loadSettings, updateSettings } from './settingsStore';
+import type { AppSettingsPatch } from '../shared/settings';
 
 const isDev = Boolean(process.env.VITE_DEV_SERVER_URL);
 const zoomStep = 0.1;
 const minZoomFactor = 0.7;
 const maxZoomFactor = 1.8;
-let currentWorkspace = resolveWorkspacePath(appSettings.workspace.defaultPath);
+let currentWorkspace = process.cwd();
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
@@ -31,10 +32,13 @@ function sendTerminalFontCommand(command: 'increase' | 'decrease' | 'reset'): vo
   BrowserWindow.getFocusedWindow()?.webContents.send('terminal-font:command', command);
 }
 
-function setAppZoom(window: BrowserWindow, zoomFactor: number): void {
+function setAppZoom(window: BrowserWindow, zoomFactor: number, persist = true): void {
   const nextZoom = clamp(Number(zoomFactor.toFixed(2)), minZoomFactor, maxZoomFactor);
   window.webContents.setZoomFactor(nextZoom);
   window.webContents.send('app-zoom:changed', nextZoom);
+  if (persist) {
+    updateSettings({ zoom: { appZoomFactor: nextZoom } });
+  }
 }
 
 function adjustAppZoom(delta: number): void {
@@ -121,7 +125,7 @@ function createMainWindow(): void {
       sandbox: false,
     },
   });
-  setAppZoom(mainWindow, appSettings.zoom.appZoomFactor);
+  setAppZoom(mainWindow, getSettings().zoom.appZoomFactor, false);
 
   if (isDev && process.env.VITE_DEV_SERVER_URL) {
     void mainWindow.loadURL(process.env.VITE_DEV_SERVER_URL);
@@ -133,6 +137,8 @@ function createMainWindow(): void {
 }
 
 app.whenReady().then(() => {
+  const settings = loadSettings();
+  currentWorkspace = resolveWorkspacePath(settings.workspace.defaultPath);
   createAppMenu();
   createMainWindow();
 
@@ -164,6 +170,10 @@ ipcMain.handle('terminal:create', (event) => {
 
 ipcMain.handle('workspace:get-current', () => ({ path: currentWorkspace }));
 
+ipcMain.handle('settings:get', () => getSettings());
+
+ipcMain.handle('settings:update', (_event, patch: AppSettingsPatch) => updateSettings(patch));
+
 ipcMain.handle('workspace:select', async () => {
   const focusedWindow = BrowserWindow.getFocusedWindow();
   const dialogOptions: OpenDialogOptions = {
@@ -180,6 +190,7 @@ ipcMain.handle('workspace:select', async () => {
   }
 
   currentWorkspace = resolveWorkspacePath(result.filePaths[0]);
+  updateSettings({ workspace: { defaultPath: currentWorkspace } });
   return { path: currentWorkspace };
 });
 

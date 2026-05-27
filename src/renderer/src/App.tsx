@@ -47,6 +47,7 @@ function getTerminalGridClass(paneCount: number): string {
 export default function App(): React.JSX.Element {
   const shellRef = useRef<HTMLElement | null>(null);
   const workbenchRef = useRef<HTMLElement | null>(null);
+  const defaultTerminalFontSizeRef = useRef(defaultTerminalFontSize);
   const [sidebarWidth, setSidebarWidth] = useState(260);
   const [terminalSplit, setTerminalSplit] = useState(50);
   const [displayTheme, setDisplayTheme] = useState<DisplayThemeId>(appSettings.appearance.theme);
@@ -110,6 +111,12 @@ export default function App(): React.JSX.Element {
   }, []);
 
   useEffect(() => {
+    window.settingsApi.get().then((settings) => {
+      setDisplayTheme(settings.appearance.theme);
+      setCrtEnabled(settings.appearance.crtEnabled);
+      setAppZoomFactor(settings.zoom.appZoomFactor);
+      setTerminalFontSize(settings.terminal.fontSize);
+    });
     window.workspaceApi.getCurrent().then(({ path }) => setWorkspacePath(path));
 
     const unsubscribeZoom = window.appControls.onAppZoomChanged((zoomFactor) => {
@@ -118,11 +125,15 @@ export default function App(): React.JSX.Element {
     const applyTerminalFontCommand = (command: 'increase' | 'decrease' | 'reset'): void => {
       setTerminalFontSize((fontSize) => {
         if (command === 'reset') {
-          return defaultTerminalFontSize;
+          const resetFontSize = defaultTerminalFontSizeRef.current;
+          void window.settingsApi.update({ terminal: { fontSize: resetFontSize } });
+          return resetFontSize;
         }
 
         const delta = command === 'increase' ? 1 : -1;
-        return clamp(fontSize + delta, appSettings.terminal.minFontSize, appSettings.terminal.maxFontSize);
+        const nextFontSize = clamp(fontSize + delta, appSettings.terminal.minFontSize, appSettings.terminal.maxFontSize);
+        void window.settingsApi.update({ terminal: { fontSize: nextFontSize } });
+        return nextFontSize;
       });
     };
     const unsubscribeFont = window.appControls.onTerminalFontCommand(applyTerminalFontCommand);
@@ -178,6 +189,19 @@ export default function App(): React.JSX.Element {
       if (result) {
         setWorkspacePath(result.path);
       }
+    });
+  }, []);
+
+  const selectDisplayTheme = useCallback((theme: DisplayThemeId) => {
+    setDisplayTheme(theme);
+    void window.settingsApi.update({ appearance: { theme } });
+  }, []);
+
+  const toggleCrt = useCallback(() => {
+    setCrtEnabled((enabled) => {
+      const nextEnabled = !enabled;
+      void window.settingsApi.update({ appearance: { crtEnabled: nextEnabled } });
+      return nextEnabled;
     });
   }, []);
 
@@ -241,7 +265,7 @@ export default function App(): React.JSX.Element {
                   type="button"
                   className="control-button"
                   aria-pressed={displayTheme === theme.id}
-                  onClick={() => setDisplayTheme(theme.id)}
+                  onClick={() => selectDisplayTheme(theme.id)}
                 >
                   {theme.label}
                 </button>
@@ -251,7 +275,7 @@ export default function App(): React.JSX.Element {
               type="button"
               className="control-button crt-toggle"
               aria-pressed={crtEnabled}
-              onClick={() => setCrtEnabled((enabled) => !enabled)}
+              onClick={toggleCrt}
             >
               CRT
             </button>

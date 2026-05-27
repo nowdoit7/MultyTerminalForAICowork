@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import type { AppSettings, AppSettingsPatch } from '../shared/settings';
 
 type TerminalDataPayload = {
   id: string;
@@ -40,6 +41,12 @@ const workspaceApi = {
   select: () => ipcRenderer.invoke('workspace:select') as Promise<{ path: string } | null>,
 };
 
+const settingsApi = {
+  get: () => ipcRenderer.invoke('settings:get') as Promise<AppSettings>,
+  update: (patch: AppSettingsPatch) => ipcRenderer.invoke('settings:update', patch) as Promise<AppSettings>,
+};
+
 contextBridge.exposeInMainWorld('terminalApi', terminalApi);
 contextBridge.exposeInMainWorld('appControls', appControls);
 contextBridge.exposeInMainWorld('workspaceApi', workspaceApi);
+contextBridge.exposeInMainWorld('settingsApi', settingsApi);
