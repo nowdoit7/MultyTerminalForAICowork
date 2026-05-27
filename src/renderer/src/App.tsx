@@ -200,10 +200,11 @@ export default function App(): React.JSX.Element {
           <span className="project-kicker">C:\WORKSPACE</span>
           <h1>MULTYTERM</h1>
           <div className="workspace-panel">
-            <span className="workspace-label">ACTIVE WORKSPACE</span>
+            <span className="workspace-label">NEW TERMINAL CWD</span>
             <span className="workspace-path" title={workspacePath}>
               {workspacePath || 'Loading...'}
             </span>
+            <span className="workspace-note">Applies to new terminals</span>
             <button type="button" className="control-button workspace-open-button" onClick={selectWorkspace}>
               OPEN
             </button>
