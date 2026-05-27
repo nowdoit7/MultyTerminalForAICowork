@@ -54,6 +54,7 @@ export default function App(): React.JSX.Element {
   const [appZoomFactor, setAppZoomFactor] = useState(appSettings.zoom.appZoomFactor);
   const [terminalFontSize, setTerminalFontSize] = useState(defaultTerminalFontSize);
   const [selectedPresetProfile, setSelectedPresetProfile] = useState<TerminalProfileId>('shell');
+  const [workspacePath, setWorkspacePath] = useState('');
   const [terminalPanes, setTerminalPanes] = useState<TerminalPane[]>(() =>
     appSettings.terminals.defaultPanes.map(createTerminalPane),
   );
@@ -109,6 +110,8 @@ export default function App(): React.JSX.Element {
   }, []);
 
   useEffect(() => {
+    window.workspaceApi.getCurrent().then(({ path }) => setWorkspacePath(path));
+
     const unsubscribeZoom = window.appControls.onAppZoomChanged((zoomFactor) => {
       setAppZoomFactor(zoomFactor);
     });
@@ -170,6 +173,14 @@ export default function App(): React.JSX.Element {
     });
   }, []);
 
+  const selectWorkspace = useCallback(() => {
+    window.workspaceApi.select().then((result) => {
+      if (result) {
+        setWorkspacePath(result.path);
+      }
+    });
+  }, []);
+
   const canCloseTerminal = terminalPanes.length > 1;
   const isSplitLayout = terminalPanes.length === 2;
 
@@ -188,6 +199,15 @@ export default function App(): React.JSX.Element {
         <header className="sidebar-header">
           <span className="project-kicker">C:\WORKSPACE</span>
           <h1>MULTYTERM</h1>
+          <div className="workspace-panel">
+            <span className="workspace-label">ACTIVE WORKSPACE</span>
+            <span className="workspace-path" title={workspacePath}>
+              {workspacePath || 'Loading...'}
+            </span>
+            <button type="button" className="control-button workspace-open-button" onClick={selectWorkspace}>
+              OPEN
+            </button>
+          </div>
         </header>
         <nav className="file-tree" aria-label="Workspace files">
           {workspaceItems.map((item) => (

@@ -13,5 +13,9 @@ declare global {
       onAppZoomChanged: (callback: (zoomFactor: number) => void) => () => void;
       onTerminalFontCommand: (callback: (command: 'increase' | 'decrease' | 'reset') => void) => () => void;
     };
+    workspaceApi: {
+      getCurrent: () => Promise<{ path: string }>;
+      select: () => Promise<{ path: string } | null>;
+    };
   }
 }

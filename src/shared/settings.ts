@@ -30,6 +30,10 @@ type RawSettings = {
       command?: string;
     }>;
   };
+  workspace?: {
+    defaultPath?: string;
+    recentPaths?: string[];
+  };
 };
 
 const settings = rawSettings as RawSettings;
@@ -81,6 +85,18 @@ function normalizeTerminalPanes(value: RawSettings['terminals']): TerminalPaneSe
   return normalizedPanes.length > 0 ? normalizedPanes : fallbackTerminalPanes;
 }
 
+function normalizePath(value: unknown, fallback = '.'): string {
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : fallback;
+}
+
+function normalizeRecentPaths(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).slice(0, 10);
+}
+
 const minFontSize = clamp(numberOrDefault(settings.terminal?.minFontSize, 10), 8, 32);
 const maxFontSize = clamp(numberOrDefault(settings.terminal?.maxFontSize, 24), minFontSize, 48);
 
@@ -100,5 +116,9 @@ export const appSettings = {
   },
   terminals: {
     defaultPanes: normalizeTerminalPanes(settings.terminals),
+  },
+  workspace: {
+    defaultPath: normalizePath(settings.workspace?.defaultPath),
+    recentPaths: normalizeRecentPaths(settings.workspace?.recentPaths),
   },
 } as const;

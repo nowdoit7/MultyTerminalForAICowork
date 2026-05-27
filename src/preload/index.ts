@@ -35,5 +35,11 @@ const appControls = {
   },
 };
 
+const workspaceApi = {
+  getCurrent: () => ipcRenderer.invoke('workspace:get-current') as Promise<{ path: string }>,
+  select: () => ipcRenderer.invoke('workspace:select') as Promise<{ path: string } | null>,
+};
+
 contextBridge.exposeInMainWorld('terminalApi', terminalApi);
 contextBridge.exposeInMainWorld('appControls', appControls);
+contextBridge.exposeInMainWorld('workspaceApi', workspaceApi);

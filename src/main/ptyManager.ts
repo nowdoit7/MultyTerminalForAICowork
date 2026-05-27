@@ -8,6 +8,10 @@ export type TerminalSession = {
   dispose: () => void;
 };
 
+type CreateTerminalSessionOptions = {
+  cwd: string;
+};
+
 const sessions = new Map<string, { pty: IPty; session: TerminalSession }>();
 
 function getDefaultShell(): string {
@@ -18,14 +22,17 @@ function getDefaultShell(): string {
   return process.env.SHELL ?? '/bin/bash';
 }
 
-export function createTerminalSession(onData: (data: string) => void): TerminalSession {
+export function createTerminalSession(
+  onData: (data: string) => void,
+  options: CreateTerminalSessionOptions,
+): TerminalSession {
   const id = randomUUID();
   const shell = getDefaultShell();
   const pty = spawn(shell, [], {
     name: 'xterm-256color',
     cols: 80,
     rows: 24,
-    cwd: process.cwd(),
+    cwd: options.cwd,
     env: {
       ...process.env,
       CLAUDE_CODE_NO_FLICKER: process.env.CLAUDE_CODE_NO_FLICKER ?? '1',

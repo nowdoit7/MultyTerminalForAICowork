@@ -156,6 +156,38 @@ button {
   padding: 18px 20px;
 }
 
+.workspace-panel {
+  display: grid;
+  gap: 7px;
+  margin-top: 18px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  background: var(--app-bg);
+}
+
+.workspace-label {
+  color: var(--accent);
+  font-size: max(10px, calc(var(--terminal-font-size) - 2px));
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.workspace-path {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-main);
+  font-size: max(10px, calc(var(--terminal-font-size) - 1px));
+  font-weight: 700;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-open-button {
+  width: fit-content;
+  min-height: calc(var(--terminal-font-size) + 13px);
+}
+
 .sidebar-header h1,
 .workbench-header h2 {
   margin: 6px 0 0;

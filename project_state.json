@@ -1,6 +1,6 @@
 {
   "current_mode": "[구현 모드]",
-  "current_task": "Phase 2: 동적 터미널 관리 및 AI CLI 프리셋 구현",
+  "current_task": "Phase 3: Workspace 선택 및 터미널 cwd 관리 구현",
   "last_updated": "2026-05-27",
-  "notes": "settings.json 기반 기본 터미널 구성을 추가했고, Shell/Manager/Claude/Codex/Gemini 프리셋 추가, 터미널 닫기, CLI 자동 실행, 1/2/3개 이상 레이아웃 정책을 구현했습니다. npm run build 검증 통과."
+  "notes": "Workspace 기본 경로 설정, 폴더 선택 IPC, sidebar Workspace 표시, 새 터미널 cwd 적용을 구현했습니다. 기존 터미널 cwd는 변경하지 않고 새 터미널부터 적용합니다. npm run build 검증 통과."
 }

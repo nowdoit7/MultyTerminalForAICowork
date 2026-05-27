@@ -1,5 +1,6 @@
-import { app, BrowserWindow, Menu, ipcMain } from 'electron';
-import { join } from 'node:path';
+import { app, BrowserWindow, Menu, dialog, ipcMain, type OpenDialogOptions } from 'electron';
+import { existsSync, statSync } from 'node:fs';
+import { isAbsolute, resolve, join } from 'node:path';
 import { createTerminalSession, disposeAllTerminalSessions, getTerminalSession } from './ptyManager';
 import { appSettings } from '../shared/settings';
 
@@ -7,9 +8,23 @@ const isDev = Boolean(process.env.VITE_DEV_SERVER_URL);
 const zoomStep = 0.1;
 const minZoomFactor = 0.7;
 const maxZoomFactor = 1.8;
+let currentWorkspace = resolveWorkspacePath(appSettings.workspace.defaultPath);
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
+}
+
+function isValidDirectory(path: string): boolean {
+  try {
+    return existsSync(path) && statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+function resolveWorkspacePath(path: string): string {
+  const resolvedPath = isAbsolute(path) ? path : resolve(process.cwd(), path);
+  return isValidDirectory(resolvedPath) ? resolvedPath : process.cwd();
 }
 
 function sendTerminalFontCommand(command: 'increase' | 'decrease' | 'reset'): void {
@@ -137,11 +152,35 @@ app.on('window-all-closed', () => {
 });
 
 ipcMain.handle('terminal:create', (event) => {
-  const session = createTerminalSession((data) => {
-    event.sender.send('terminal:data', { id: session.id, data });
-  });
+  const session = createTerminalSession(
+    (data) => {
+      event.sender.send('terminal:data', { id: session.id, data });
+    },
+    { cwd: currentWorkspace },
+  );
 
   return { id: session.id };
+});
+
+ipcMain.handle('workspace:get-current', () => ({ path: currentWorkspace }));
+
+ipcMain.handle('workspace:select', async () => {
+  const focusedWindow = BrowserWindow.getFocusedWindow();
+  const dialogOptions: OpenDialogOptions = {
+    title: 'Select Workspace',
+    properties: ['openDirectory'],
+    defaultPath: currentWorkspace,
+  };
+  const result = focusedWindow
+    ? await dialog.showOpenDialog(focusedWindow, dialogOptions)
+    : await dialog.showOpenDialog(dialogOptions);
+
+  if (result.canceled || result.filePaths.length === 0) {
+    return null;
+  }
+
+  currentWorkspace = resolveWorkspacePath(result.filePaths[0]);
+  return { path: currentWorkspace };
 });
 
 ipcMain.on('terminal:input', (_event, payload: { id: string; data: string }) => {
