@@ -1,8 +1,95 @@
-import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, BrowserWindow, Menu, ipcMain } from 'electron';
 import { join } from 'node:path';
 import { createTerminalSession, disposeAllTerminalSessions, getTerminalSession } from './ptyManager';
+import { appSettings } from '../shared/settings';
 
 const isDev = Boolean(process.env.VITE_DEV_SERVER_URL);
+const zoomStep = 0.1;
+const minZoomFactor = 0.7;
+const maxZoomFactor = 1.8;
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
+}
+
+function sendTerminalFontCommand(command: 'increase' | 'decrease' | 'reset'): void {
+  BrowserWindow.getFocusedWindow()?.webContents.send('terminal-font:command', command);
+}
+
+function setAppZoom(window: BrowserWindow, zoomFactor: number): void {
+  const nextZoom = clamp(Number(zoomFactor.toFixed(2)), minZoomFactor, maxZoomFactor);
+  window.webContents.setZoomFactor(nextZoom);
+  window.webContents.send('app-zoom:changed', nextZoom);
+}
+
+function adjustAppZoom(delta: number): void {
+  const focusedWindow = BrowserWindow.getFocusedWindow();
+  if (!focusedWindow) {
+    return;
+  }
+
+  setAppZoom(focusedWindow, focusedWindow.webContents.getZoomFactor() + delta);
+}
+
+function resetAppZoom(): void {
+  const focusedWindow = BrowserWindow.getFocusedWindow();
+  if (!focusedWindow) {
+    return;
+  }
+
+  setAppZoom(focusedWindow, 1);
+}
+
+function createAppMenu(): void {
+  const menu = Menu.buildFromTemplate([
+    {
+      label: 'File',
+      submenu: [{ role: 'quit' }],
+    },
+    {
+      label: 'View',
+      submenu: [
+        {
+          label: 'Zoom In',
+          accelerator: 'CommandOrControl+=',
+          click: () => adjustAppZoom(zoomStep),
+        },
+        {
+          label: 'Zoom Out',
+          accelerator: 'CommandOrControl+-',
+          click: () => adjustAppZoom(-zoomStep),
+        },
+        {
+          label: 'Reset Zoom',
+          accelerator: 'CommandOrControl+0',
+          click: resetAppZoom,
+        },
+      ],
+    },
+    {
+      label: 'Terminal',
+      submenu: [
+        {
+          label: 'Increase Font Size',
+          accelerator: 'CommandOrControl+Shift+=',
+          click: () => sendTerminalFontCommand('increase'),
+        },
+        {
+          label: 'Decrease Font Size',
+          accelerator: 'CommandOrControl+Shift+-',
+          click: () => sendTerminalFontCommand('decrease'),
+        },
+        {
+          label: 'Reset Font Size',
+          accelerator: 'CommandOrControl+Shift+0',
+          click: () => sendTerminalFontCommand('reset'),
+        },
+      ],
+    },
+  ]);
+
+  Menu.setApplicationMenu(menu);
+}
 
 function createMainWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -19,6 +106,7 @@ function createMainWindow(): void {
       sandbox: false,
     },
   });
+  setAppZoom(mainWindow, appSettings.zoom.appZoomFactor);
 
   if (isDev && process.env.VITE_DEV_SERVER_URL) {
     void mainWindow.loadURL(process.env.VITE_DEV_SERVER_URL);
@@ -30,6 +118,7 @@ function createMainWindow(): void {
 }
 
 app.whenReady().then(() => {
+  createAppMenu();
   createMainWindow();
 
   app.on('activate', () => {

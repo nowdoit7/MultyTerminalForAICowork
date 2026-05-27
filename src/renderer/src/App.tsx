@@ -1,8 +1,11 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import TerminalPanel from './components/TerminalPanel';
+import { displayThemes, type DisplayThemeId } from './theme';
+import { appSettings } from '../../shared/settings';
 
 const workspaceItems = ['DOC', 'GEMINI.md', 'project_state.json', 'package.json'];
-const terminalSlots = ['Manager', 'Worker A'];
+const terminalSlots = ['MANAGER', 'WORKER A'];
+const defaultTerminalFontSize = appSettings.terminal.fontSize;
 
 const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max);
 
@@ -11,6 +14,10 @@ export default function App(): React.JSX.Element {
   const workbenchRef = useRef<HTMLElement | null>(null);
   const [sidebarWidth, setSidebarWidth] = useState(260);
   const [terminalSplit, setTerminalSplit] = useState(50);
+  const [displayTheme, setDisplayTheme] = useState<DisplayThemeId>(appSettings.appearance.theme);
+  const [crtEnabled, setCrtEnabled] = useState(appSettings.appearance.crtEnabled);
+  const [appZoomFactor, setAppZoomFactor] = useState(appSettings.zoom.appZoomFactor);
+  const [terminalFontSize, setTerminalFontSize] = useState(defaultTerminalFontSize);
 
   const beginSidebarResize = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -62,16 +69,68 @@ export default function App(): React.JSX.Element {
     window.addEventListener('pointercancel', stopResize);
   }, []);
 
+  useEffect(() => {
+    const unsubscribeZoom = window.appControls.onAppZoomChanged((zoomFactor) => {
+      setAppZoomFactor(zoomFactor);
+    });
+    const applyTerminalFontCommand = (command: 'increase' | 'decrease' | 'reset'): void => {
+      setTerminalFontSize((fontSize) => {
+        if (command === 'reset') {
+          return defaultTerminalFontSize;
+        }
+
+        const delta = command === 'increase' ? 1 : -1;
+        return clamp(fontSize + delta, appSettings.terminal.minFontSize, appSettings.terminal.maxFontSize);
+      });
+    };
+    const unsubscribeFont = window.appControls.onTerminalFontCommand(applyTerminalFontCommand);
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (!event.ctrlKey || !event.shiftKey) {
+        return;
+      }
+
+      if (event.key === '+' || event.key === '=') {
+        event.preventDefault();
+        applyTerminalFontCommand('increase');
+        return;
+      }
+
+      if (event.key === '-' || event.code === 'Minus') {
+        event.preventDefault();
+        applyTerminalFontCommand('decrease');
+        return;
+      }
+
+      if (event.key === '0' || event.code === 'Digit0') {
+        event.preventDefault();
+        applyTerminalFontCommand('reset');
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown, { capture: true });
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown, { capture: true });
+      unsubscribeZoom();
+      unsubscribeFont();
+    };
+  }, []);
+
   return (
     <main
       ref={shellRef}
-      className="app-shell"
-      style={{ gridTemplateColumns: `${sidebarWidth}px 6px minmax(0, 1fr)` }}
+      className={`app-shell theme-${displayTheme}${crtEnabled ? ' crt-enabled' : ''}`}
+      style={
+        {
+          gridTemplateColumns: `${sidebarWidth}px 6px minmax(0, 1fr)`,
+          '--terminal-font-size': `${terminalFontSize}px`,
+        } as React.CSSProperties
+      }
     >
       <aside className="sidebar">
         <header className="sidebar-header">
-          <span className="project-kicker">Workspace</span>
-          <h1>MultyTerminal</h1>
+          <span className="project-kicker">C:\WORKSPACE</span>
+          <h1>MULTYTERM</h1>
         </header>
         <nav className="file-tree" aria-label="Workspace files">
           {workspaceItems.map((item) => (
@@ -93,17 +152,42 @@ export default function App(): React.JSX.Element {
       <section ref={workbenchRef} className="terminal-workbench" aria-label="Terminal grid">
         <header className="workbench-header">
           <div>
-            <span className="project-kicker">Phase 1</span>
-            <h2>AI Cowork Terminals</h2>
+            <span className="project-kicker">PHASE 1 / TERMINAL BUS</span>
+            <h2>AI COWORK TERMINALS</h2>
           </div>
-          <span className="status-pill">PTY connected</span>
+          <div className="display-controls" aria-label="Display controls">
+            <div className="theme-switcher" aria-label="Theme selection">
+              {displayThemes.map((theme) => (
+                <button
+                  key={theme.id}
+                  type="button"
+                  className="control-button"
+                  aria-pressed={displayTheme === theme.id}
+                  onClick={() => setDisplayTheme(theme.id)}
+                >
+                  {theme.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="control-button crt-toggle"
+              aria-pressed={crtEnabled}
+              onClick={() => setCrtEnabled((enabled) => !enabled)}
+            >
+              CRT
+            </button>
+            <span className="status-pill">UI: {Math.round(appZoomFactor * 100)}%</span>
+            <span className="status-pill">FONT: {terminalFontSize}px</span>
+            <span className="status-pill">PTY: ONLINE</span>
+          </div>
         </header>
 
         <div
           className="terminal-grid"
           style={{ gridTemplateColumns: `${terminalSplit}fr 6px ${100 - terminalSplit}fr` }}
         >
-          <TerminalPanel title={terminalSlots[0]} />
+          <TerminalPanel title={terminalSlots[0]} displayTheme={displayTheme} fontSize={terminalFontSize} />
           <div
             className="resize-handle resize-handle-terminal"
             role="separator"
@@ -112,7 +196,7 @@ export default function App(): React.JSX.Element {
             tabIndex={0}
             onPointerDown={beginTerminalResize}
           />
-          <TerminalPanel title={terminalSlots[1]} />
+          <TerminalPanel title={terminalSlots[1]} displayTheme={displayTheme} fontSize={terminalFontSize} />
         </div>
       </section>
     </main>

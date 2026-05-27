@@ -2,9 +2,13 @@ import { FitAddon } from '@xterm/addon-fit';
 import { Terminal } from '@xterm/xterm';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import '@xterm/xterm/css/xterm.css';
+import { terminalThemes, type DisplayThemeId } from '../theme';
+import { appSettings } from '../../../shared/settings';
 
 type TerminalPanelProps = {
   title: string;
+  displayTheme: DisplayThemeId;
+  fontSize: number;
 };
 
 type ScrollbarMetrics = {
@@ -15,10 +19,12 @@ type ScrollbarMetrics = {
 
 const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max);
 
-export default function TerminalPanel({ title }: TerminalPanelProps): React.JSX.Element {
+export default function TerminalPanel({ title, displayTheme, fontSize }: TerminalPanelProps): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const scrollbarTrackRef = useRef<HTMLDivElement | null>(null);
   const terminalRef = useRef<Terminal | null>(null);
+  const fitAddonRef = useRef<FitAddon | null>(null);
+  const terminalIdRef = useRef<string | null>(null);
   const [scrollbarMetrics, setScrollbarMetrics] = useState<ScrollbarMetrics>({
     visible: false,
     top: 0,
@@ -77,6 +83,33 @@ export default function TerminalPanel({ title }: TerminalPanelProps): React.JSX.
   }, [scrollToPointer]);
 
   useEffect(() => {
+    if (!terminalRef.current) {
+      return;
+    }
+
+    terminalRef.current.options.theme = terminalThemes[displayTheme];
+    terminalRef.current.refresh(0, terminalRef.current.rows - 1);
+  }, [displayTheme]);
+
+  useEffect(() => {
+    const terminal = terminalRef.current;
+    if (!terminal) {
+      return;
+    }
+
+    terminal.options.fontSize = fontSize;
+    requestAnimationFrame(() => {
+      fitAddonRef.current?.fit();
+      terminal.refresh(0, terminal.rows - 1);
+      updateScrollbar(terminal);
+
+      if (terminalIdRef.current) {
+        window.terminalApi.resize(terminalIdRef.current, terminal.cols, terminal.rows);
+      }
+    });
+  }, [fontSize, updateScrollbar]);
+
+  useEffect(() => {
     if (!containerRef.current) {
       return undefined;
     }
@@ -84,19 +117,15 @@ export default function TerminalPanel({ title }: TerminalPanelProps): React.JSX.
     let isDisposed = false;
     const terminal = new Terminal({
       cursorBlink: true,
-      fontFamily: 'Cascadia Mono, Consolas, monospace',
-      fontSize: 13,
+      fontFamily: appSettings.terminal.fontFamily,
+      fontSize,
       scrollback: 5000,
       windowsMode: navigator.userAgent.includes('Windows'),
-      theme: {
-        background: '#0b1020',
-        foreground: '#d1d5db',
-        cursor: '#f8fafc',
-        selectionBackground: '#374151',
-      },
+      theme: terminalThemes[displayTheme],
     });
     terminalRef.current = terminal;
     const fitAddon = new FitAddon();
+    fitAddonRef.current = fitAddon;
     terminal.loadAddon(fitAddon);
     terminal.open(containerRef.current);
 
@@ -139,6 +168,7 @@ export default function TerminalPanel({ title }: TerminalPanelProps): React.JSX.
       }
 
       terminalId = id;
+      terminalIdRef.current = id;
       fitAddon.fit();
       terminal.refresh(0, terminal.rows - 1);
       updateScrollbar(terminal);
@@ -157,6 +187,8 @@ export default function TerminalPanel({ title }: TerminalPanelProps): React.JSX.
       if (terminalId) {
         window.terminalApi.dispose(terminalId);
       }
+      terminalIdRef.current = null;
+      fitAddonRef.current = null;
       if (pendingDisposeTerminalId) {
         window.terminalApi.dispose(pendingDisposeTerminalId);
       }

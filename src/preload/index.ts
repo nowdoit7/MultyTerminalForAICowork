@@ -5,6 +5,8 @@ type TerminalDataPayload = {
   data: string;
 };
 
+type TerminalFontCommand = 'increase' | 'decrease' | 'reset';
+
 const terminalApi = {
   create: () => ipcRenderer.invoke('terminal:create') as Promise<{ id: string }>,
   write: (id: string, data: string) => ipcRenderer.send('terminal:input', { id, data }),
@@ -18,4 +20,20 @@ const terminalApi = {
   },
 };
 
+const appControls = {
+  onAppZoomChanged: (callback: (zoomFactor: number) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, zoomFactor: number) => callback(zoomFactor);
+    ipcRenderer.on('app-zoom:changed', listener);
+
+    return () => ipcRenderer.removeListener('app-zoom:changed', listener);
+  },
+  onTerminalFontCommand: (callback: (command: TerminalFontCommand) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, command: TerminalFontCommand) => callback(command);
+    ipcRenderer.on('terminal-font:command', listener);
+
+    return () => ipcRenderer.removeListener('terminal-font:command', listener);
+  },
+};
+
 contextBridge.exposeInMainWorld('terminalApi', terminalApi);
+contextBridge.exposeInMainWorld('appControls', appControls);

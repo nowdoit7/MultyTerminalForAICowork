@@ -9,5 +9,9 @@ declare global {
       dispose: (id: string) => void;
       onData: (callback: (payload: { id: string; data: string }) => void) => () => void;
     };
+    appControls: {
+      onAppZoomChanged: (callback: (zoomFactor: number) => void) => () => void;
+      onTerminalFontCommand: (callback: (command: 'increase' | 'decrease' | 'reset') => void) => () => void;
+    };
   }
 }

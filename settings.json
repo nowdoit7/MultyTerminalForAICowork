@@ -1,0 +1,15 @@
+{
+  "appearance": {
+    "theme": "dark",
+    "crtEnabled": true
+  },
+  "zoom": {
+    "appZoomFactor": 1
+  },
+  "terminal": {
+    "fontFamily": "Cascadia Mono, Consolas, monospace",
+    "fontSize": 13,
+    "minFontSize": 10,
+    "maxFontSize": 24
+  }
+}
