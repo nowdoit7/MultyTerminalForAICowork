@@ -137,6 +137,18 @@ export default function TerminalPanel({
       theme: terminalThemes[displayTheme],
     });
     terminalRef.current = terminal;
+    terminal.attachCustomKeyEventHandler((event: KeyboardEvent) => {
+      const key = event.key.toLowerCase();
+      const isCopyShortcut = event.type === 'keydown' && (event.ctrlKey || event.metaKey) && key === 'c';
+
+      if (!isCopyShortcut || !terminal.hasSelection()) {
+        return true;
+      }
+
+      window.clipboardApi.writeText(terminal.getSelection());
+      terminal.clearSelection();
+      return false;
+    });
     const fitAddon = new FitAddon();
     fitAddonRef.current = fitAddon;
     terminal.loadAddon(fitAddon);
@@ -173,7 +185,7 @@ export default function TerminalPanel({
       }
     });
 
-    window.terminalApi.create().then(({ id }) => {
+    window.terminalApi.create({ profile, title, autoCommand }).then(({ id }) => {
       if (isDisposed) {
         window.terminalApi.dispose(id);
         pendingDisposeTerminalId = id;

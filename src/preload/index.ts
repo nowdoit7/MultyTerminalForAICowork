@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron';
+import { clipboard, contextBridge, ipcRenderer } from 'electron';
 import type { AppSettings, AppSettingsPatch } from '../shared/settings';
 
 type TerminalDataPayload = {
@@ -9,7 +9,7 @@ type TerminalDataPayload = {
 type TerminalFontCommand = 'increase' | 'decrease' | 'reset';
 
 const terminalApi = {
-  create: () => ipcRenderer.invoke('terminal:create') as Promise<{ id: string }>,
+  create: (payload: { profile: string; title: string; autoCommand?: string }) => ipcRenderer.invoke('terminal:create', payload) as Promise<{ id: string }>,
   write: (id: string, data: string) => ipcRenderer.send('terminal:input', { id, data }),
   resize: (id: string, cols: number, rows: number) => ipcRenderer.send('terminal:resize', { id, cols, rows }),
   dispose: (id: string) => ipcRenderer.send('terminal:dispose', id),
@@ -49,7 +49,18 @@ const settingsApi = {
   openFolder: () => ipcRenderer.invoke('settings:open-folder') as Promise<{ path: string; error?: string }>,
 };
 
+const logsApi = {
+  getPath: () => ipcRenderer.invoke('logs:get-path') as Promise<{ path: string }>,
+  openFolder: () => ipcRenderer.invoke('logs:open-folder') as Promise<{ path: string; error?: string }>,
+};
+
+const clipboardApi = {
+  writeText: (text: string) => clipboard.writeText(text),
+};
+
 contextBridge.exposeInMainWorld('terminalApi', terminalApi);
 contextBridge.exposeInMainWorld('appControls', appControls);
 contextBridge.exposeInMainWorld('workspaceApi', workspaceApi);
 contextBridge.exposeInMainWorld('settingsApi', settingsApi);
+contextBridge.exposeInMainWorld('logsApi', logsApi);
+contextBridge.exposeInMainWorld('clipboardApi', clipboardApi);

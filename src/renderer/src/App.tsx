@@ -57,6 +57,7 @@ export default function App(): React.JSX.Element {
   const [selectedPresetProfile, setSelectedPresetProfile] = useState<TerminalProfileId>('shell');
   const [workspacePath, setWorkspacePath] = useState('');
   const [configPath, setConfigPath] = useState('');
+  const [logsPath, setLogsPath] = useState('');
   const [terminalPanes, setTerminalPanes] = useState<TerminalPane[]>(() =>
     appSettings.terminals.defaultPanes.map(createTerminalPane),
   );
@@ -119,6 +120,7 @@ export default function App(): React.JSX.Element {
       setTerminalFontSize(settings.terminal.fontSize);
     });
     window.settingsApi.getPath().then(({ path }) => setConfigPath(path));
+    window.logsApi.getPath().then(({ path }) => setLogsPath(path));
     window.workspaceApi.getCurrent().then(({ path }) => setWorkspacePath(path));
 
     const unsubscribeZoom = window.appControls.onAppZoomChanged((zoomFactor) => {
@@ -215,6 +217,10 @@ export default function App(): React.JSX.Element {
     window.settingsApi.openFolder().then(({ path }) => setConfigPath(path));
   }, []);
 
+  const openLogsFolder = useCallback(() => {
+    window.logsApi.openFolder().then(({ path }) => setLogsPath(path));
+  }, []);
+
   const canCloseTerminal = terminalPanes.length > 1;
   const isSplitLayout = terminalPanes.length === 2;
 
@@ -240,8 +246,19 @@ export default function App(): React.JSX.Element {
             </span>
             <span className="workspace-note">Applies to new terminals</span>
             <button type="button" className="control-button workspace-open-button" onClick={selectWorkspace}>
-              OPEN
+              SET CWD
             </button>
+          </div>
+          <div className="workspace-panel config-panel">
+            <span className="workspace-label">LOGS</span>
+            <span className="workspace-path" title={logsPath}>
+              {logsPath || 'Loading...'}
+            </span>
+            <div className="config-actions">
+              <button type="button" className="control-button workspace-open-button" onClick={openLogsFolder}>
+                FOLDER
+              </button>
+            </div>
           </div>
           <div className="workspace-panel config-panel">
             <span className="workspace-label">USER CONFIG</span>

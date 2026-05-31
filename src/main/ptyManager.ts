@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { spawn, type IPty } from 'node-pty';
+import { createTerminalLogSession, type TerminalLogSession } from './terminalLogger';
 
 export type TerminalSession = {
   id: string;
@@ -10,9 +14,13 @@ export type TerminalSession = {
 
 type CreateTerminalSessionOptions = {
   cwd: string;
+  profile: string;
+  title: string;
+  autoCommand?: string;
+  logsRootPath: string;
 };
 
-const sessions = new Map<string, { pty: IPty; session: TerminalSession }>();
+const sessions = new Map<string, { pty: IPty; session: TerminalSession; logSession: TerminalLogSession }>();
 
 function getDefaultShell(): string {
   if (process.platform === 'win32') {
@@ -20,6 +28,25 @@ function getDefaultShell(): string {
   }
 
   return process.env.SHELL ?? '/bin/bash';
+}
+
+function getPtyEnv(): NodeJS.ProcessEnv {
+  const env = { ...process.env };
+
+  if (process.platform !== 'win32') {
+    return env;
+  }
+
+  const userBin = join(homedir(), 'bin');
+  const pathKey = Object.keys(env).find((key) => key.toLowerCase() === 'path') ?? 'Path';
+  const pathValue = env[pathKey] ?? '';
+  const pathParts = pathValue.split(';').filter(Boolean);
+
+  if (existsSync(userBin) && !pathParts.some((part) => part.toLowerCase() === userBin.toLowerCase())) {
+    env[pathKey] = [userBin, ...pathParts].join(';');
+  }
+
+  return env;
 }
 
 export function createTerminalSession(
@@ -34,14 +61,27 @@ export function createTerminalSession(
     rows: 24,
     cwd: options.cwd,
     env: {
-      ...process.env,
+      ...getPtyEnv(),
       CLAUDE_CODE_NO_FLICKER: process.env.CLAUDE_CODE_NO_FLICKER ?? '1',
       TERM_PROGRAM: 'MultyTerminalForAICowork',
     },
   });
 
-  const dataSubscription = pty.onData(onData);
-  const exitSubscription = pty.onExit(() => {
+  const logSession = createTerminalLogSession(options.logsRootPath, {
+    sessionId: id,
+    profile: options.profile,
+    title: options.title,
+    autoCommand: options.autoCommand,
+    cwd: options.cwd,
+  });
+
+  const dataSubscription = pty.onData((data) => {
+    logSession.write(data);
+    onData(data);
+  });
+  
+  const exitSubscription = pty.onExit(({ exitCode }) => {
+    logSession.end(exitCode);
     sessions.delete(id);
     dataSubscription.dispose();
     exitSubscription.dispose();
@@ -52,6 +92,7 @@ export function createTerminalSession(
     write: (data) => pty.write(data),
     resize: (cols, rows) => pty.resize(cols, rows),
     dispose: () => {
+      logSession.end(null);
       dataSubscription.dispose();
       exitSubscription.dispose();
       sessions.delete(id);
@@ -59,7 +100,7 @@ export function createTerminalSession(
     },
   };
 
-  sessions.set(id, { pty, session });
+  sessions.set(id, { pty, session, logSession });
   return session;
 }
 

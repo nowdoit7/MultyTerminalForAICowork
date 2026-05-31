@@ -5,7 +5,7 @@ import type { AppSettings, AppSettingsPatch } from '../../shared/settings';
 declare global {
   interface Window {
     terminalApi: {
-      create: () => Promise<{ id: string }>;
+      create: (payload: { profile: string; title: string; autoCommand?: string }) => Promise<{ id: string }>;
       write: (id: string, data: string) => void;
       resize: (id: string, cols: number, rows: number) => void;
       dispose: (id: string) => void;
@@ -25,6 +25,13 @@ declare global {
       getPath: () => Promise<{ path: string }>;
       openFile: () => Promise<{ path: string; error?: string }>;
       openFolder: () => Promise<{ path: string; error?: string }>;
+    };
+    logsApi: {
+      getPath: () => Promise<{ path: string }>;
+      openFolder: () => Promise<{ path: string; error?: string }>;
+    };
+    clipboardApi: {
+      writeText: (text: string) => void;
     };
   }
 }
